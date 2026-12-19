@@ -2,6 +2,7 @@
 import { INVESTMENTS, SIM_CONFIG, TACTICAL_CONFIG, levelOf } from './config';
 import { restockStockpiles } from './tactical';
 import { autoResupply } from './actions';
+import { computerReplan } from './replan';
 import { lessonOf } from './training';
 import { siteDamageShare } from './sites';
 import { SEV_FACTOR, TEMPLATE_MAP, maybeGenerateEvent, spawnEvent } from './events';
@@ -468,6 +469,7 @@ export function tick(s: SimState): void {
     log(s, ne.severity >= 3 ? 'crit' : 'warn', `NEW ${ne.id}: ${ne.title} — ${s.regions[ne.region].name}.`, ne.region, ne.id);
   }
   tickSpace(s);
+  computerReplan(s); // before the hour's launches, as a player's orders are
   tickTactical(s);
   autoResupply(s);
   tickProjects(s);

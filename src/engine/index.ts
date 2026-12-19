@@ -24,5 +24,6 @@ export * from './story';
 export * from './plan';
 export * from './range';
 export * from './raid';
+export * from './replan';
 export * from './space';
 export * from './tree';
