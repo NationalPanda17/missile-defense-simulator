@@ -22,6 +22,7 @@ const unb64url = (s: string) => decodeURIComponent(escape(atob(s.replace(/-/g, '
 export function challengeOf(s: SimState, score?: { total: number; grade: string }): Challenge | null {
   const m = s.settings.mode;
   if (m !== 'campaign' && m !== 'crisis') return null;
+  if (s.settings.tree) return null; // an operation of a war depends on the ones before it: a code could not rebuild it
   return {
     v: 1, mode: m, seed: s.settings.seed,
     ...(m === 'campaign' ? { level: s.settings.level ?? 'officer', tactical: s.settings.tactical } : {}),

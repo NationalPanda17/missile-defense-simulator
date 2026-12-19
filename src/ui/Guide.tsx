@@ -3,7 +3,7 @@
 import { useState, type ReactNode } from 'react';
 import {
   MISSIONS, REGIMES, SPACE, THREAT_VARIANTS, type ThreatVariant, COMMAND_LEVELS, COMMAND_LEVEL_IDS, DOCTRINES, ENEMY_STYLES, ENEMY_STYLE_IDS, EQUIPMENT, INVESTMENTS, JAMMING, MEDALS, THEME_UNLOCKS, LAYER_LABELS, PASSIVE_SENSOR, PROTECTION_SCORE_WEIGHT, RADAR_BANDS, RADAR_BAND_IDS, SIM_CONFIG,
-  STOCKPILES, STORIES, TACTICAL_CONFIG, THREAT_CLASSES, THREAT_LABELS, WEATHER, channelsOf, equipmentCost, isEffector, isUnlimited, type DefenseLayer, type EquipmentSpec, type FireDoctrine, type RadarBand, type ThreatClass,
+  CAMPAIGN_TREES, TREE, STOCKPILES, STORIES, TACTICAL_CONFIG, THREAT_CLASSES, THREAT_LABELS, WEATHER, channelsOf, equipmentCost, isEffector, isUnlimited, type DefenseLayer, type EquipmentSpec, type FireDoctrine, type RadarBand, type ThreatClass,
 } from '../engine';
 import { Modal } from './components/ui';
 import { DisplaySettings } from './a11y/DisplayControl';
@@ -474,6 +474,14 @@ function Start() {
         <><B>Endless Defense.</B> One region, a bigger wave every time, a briefing between each. Your score is the waves survived; the game’s own adjutant usually lasts about 18.</>,
         <><B>Raid Designer.</B> Play the attacker: write a raid on the map it will be fought on, rehearse it, then send it against the computer’s defense or hand it to a friend (by passing the keyboard or sending a code). See “Writing a raid” below.</>,
         <><B>Crisis</B> and <B>Sandbox.</B> Network management without, or with, the fighting.</>,
+      ]} />
+      <H>A war: linked campaigns</H>
+      <P>On the Campaign card, <B>{Object.values(CAMPAIGN_TREES)[0].name}</B> is a war of {Object.values(CAMPAIGN_TREES)[0].acts} campaigns fought one after another on the same map, at the difficulty you picked. Each is a full campaign with its own opponent. Finish one with a score of <B>{TREE.holdScore} or more</B> and you have held the line; below that you have lost ground. Either way the war goes on, but down a different road, and the last operation has two endings of its own.</P>
+      <List items={[
+        <><B>What is lost stays lost.</B> A damaged site starts the next campaign with {Math.round(TREE.rebuild * 100)}% of its damage repaired. A destroyed site is not rebuilt between campaigns: your repair crews have to do it. Regions and domains start partly recovered from where you left them, not fresh.</>,
+        <><B>Veterans come with you.</B> Up to {TREE.maxVeterans} units that earned a service record ({Math.min(...TACTICAL_CONFIG.veteran.map((v) => v.kills))} threats stopped or more) start the next campaign already in the field, with their record and callsign, at no cost. If the next campaign is fought in other regions, they are moved to the front.</>,
+        <><B>What else carries.</B> Research, defense industry, network resilience and modernization. {Math.round(TREE.creditShare * 100)}% of your remaining credits (at most {TREE.maxCredits}) are added to the next budget. Lose ground and {TREE.relief} credits of emergency funding are added too.</>,
+        <><B>Where to see it.</B> The debrief shows the road so far, what you take into the next campaign, and the button that begins it. The first briefing of each campaign says what came along.</>,
       ]} />
       <H>Writing a raid</H>
       <P>In the Raid Designer you are the attacker. You have a number of <B>attack points</B> set by the size of the fight ({Object.values(TACTICAL_CONFIG.raid.sizes).map((z) => z.points).join(', ')}); the defender gets credits to match. A raid is up to {TACTICAL_CONFIG.raid.maxWaves} waves on one region. The defender’s score is the share of your raid’s damage they prevented, so a lower score is a better raid.</P>

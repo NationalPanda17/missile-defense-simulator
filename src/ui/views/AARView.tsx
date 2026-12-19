@@ -4,6 +4,8 @@ import {
   type CommandEntry, type GameEvent, type ScoreKey, type SimState,
 } from '../../engine';
 import { RaidDebrief } from '../RaidDesigner';
+import { WarPanel } from '../War';
+import { treeOf } from '../../engine';
 import { Bar, Chip, DOMAIN_COLOR, DOMAIN_LABEL, LineChart, Panel, SEVERITY_WORD, Stat, TONE_TEXT, tone } from '../components/ui';
 import { useUI } from '../uiState';
 import { MissionReplay } from './MissionReplay';
@@ -62,7 +64,9 @@ export function AARView({ s }: { s: SimState }) {
   const [showReplay, setShowReplay] = useState(false);
 
   return (
-    <div className="grid gap-2 xl:grid-cols-3">
+    // One fixed-width column below xl: the charts size themselves to their panel, so a column sized by its content
+    // could never get narrower again and the text beside them was cut off.
+    <div className="grid grid-cols-1 gap-2 xl:grid-cols-3">
       <Panel className="xl:col-span-3" title={final ? 'After-Action Review · Final Report' : 'After-Action Review · Interim Report'} right={<button className="btn" onClick={() => window.print()}>Print</button>}>
         <div className="flex flex-wrap items-center gap-6">
           {drill ? (
@@ -100,6 +104,7 @@ export function AARView({ s }: { s: SimState }) {
       </Panel>
 
       {s.settings.raid && <Panel className="xl:col-span-3" title="The raid, from the attacker’s side"><RaidDebrief s={s} score={drillScore} /></Panel>}
+      {treeOf(s.settings) && <Panel className="xl:col-span-3" title={treeOf(s.settings)!.name}><WarPanel s={s} /></Panel>}
       {s.phases.some((_, i) => i < s.phaseIndex || final) && s.settings.mode !== 'training' && (
         <Panel className="xl:col-span-3" title="In the news" bodyClass="p-3 grid gap-3 lg:grid-cols-2">
           {s.phases.map((p, i) => <DispatchCard key={p.id} s={s} phaseIndex={i} compact />)}

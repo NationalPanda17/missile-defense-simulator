@@ -38,7 +38,7 @@ const tacticalAllowed = (s: SimState) =>
 export function createTactical(s: SimState): TacticalState {
   const t: TacticalState = {
     enabled: tacticalAllowed(s),
-    rng: (s.settings.seed * 2654435761 + 0x7ac7) >>> 0,
+    rng: ((s.settings.mapSeed ?? s.settings.seed) * 2654435761 + 0x7ac7) >>> 0,
     nextId: 1,
     sites: [],
     terrain: {} as Record<RegionId, TheaterTerrain>,
@@ -51,9 +51,11 @@ export function createTactical(s: SimState): TacticalState {
     t.terrain![region] = generateTerrain(t, region);
     t.sites.push(...generateSites(t, region));
     // Worked out from the seed alone, so the game's random stream (and every existing scenario) is unchanged.
-    t.terrain![region].valleys = makeValleys(s.settings.seed, region, t.terrain![region]);
+    t.terrain![region].valleys = makeValleys(s.settings.mapSeed ?? s.settings.seed, region, t.terrain![region]);
     t.terrain![region].cities = t.sites.filter((x) => x.region === region && x.type === 'city').map((x) => [x.x, x.y]);
   }
+  // A war keeps one map for all its operations, but nothing else: the waves draw from the game's own seed.
+  if (s.settings.mapSeed !== undefined && s.settings.mapSeed !== s.settings.seed) t.rng = (s.settings.seed * 2654435761 + 0x7ac7) >>> 0;
   return t;
 }
 

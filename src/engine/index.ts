@@ -25,3 +25,4 @@ export * from './plan';
 export * from './range';
 export * from './raid';
 export * from './space';
+export * from './tree';
