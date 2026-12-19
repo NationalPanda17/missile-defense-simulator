@@ -16,12 +16,13 @@ export interface Placement { equipmentId: string; x: number; y: number; cost: nu
  * aim at, a sharp radar and a weather-proof one, and the specialists the forecast calls for. Most important first,
  * so a small budget still buys the pieces that matter most.
  */
-export function proposeDefense(s: SimState, region: RegionId, budget: number): Placement[] {
+export function proposeDefense(s: SimState, region: RegionId, budget: number, hedge = 0): Placement[] {
   const t = s.tactical;
   if (!t?.enabled) return [];
   const forecast = forecastTargets(s, region);
   const targets = forecast.map((x) => x.site);
-  const sites = targets.length ? targets : t.sites.filter((x) => x.region === region).sort((a, b) => b.importance - a.importance);
+  const rest = t.sites.filter((x) => x.region === region && !targets.includes(x)).sort((a, b) => b.importance - a.importance || a.id.localeCompare(b.id));
+  const sites = hedge > 0 ? [...targets, ...rest] : targets.length ? targets : rest;
   if (!sites.length) return [];
   const mix: Partial<Record<ThreatClass, number>> = previewDefense(s, region, 1)?.mix ?? {};
   const here = t.deployments.filter((d) => d.region === region);
@@ -52,9 +53,20 @@ export function proposeDefense(s: SimState, region: RegionId, budget: number): P
   wants.push({ id: 'sentinel', site: 0, why: 'a sharp radar to track low fliers and pick out decoys', value: known ? 0.12 + (share.drones + share.cruise) * 0.25 : 0.7 });
   wants.push({ id: 'gm400', site: 0, why: 'a long-wave radar that sees through storms', value: 0.04 });
   wants.push({ id: 'decoy-emitter', site: 0, why: 'a lure for missiles that hunt radars', value: 0.03, skip: s.settings.mode !== 'campaign' || s.phaseIndex === 0 });
+  // Hedging (the computer against a raid): what the forecast does not show may still come, in a wave kept out of
+  // the forecast or in the attacker's reserve. After everything the forecast calls for, each site gets the basic
+  // layers it lacks, the most important sites first, until the hedging budget runs out.
+  const firstHedge = wants.length;
+  if (hedge > 0) {
+    sites.forEach((site, i) => {
+      HEDGE.forEach(([id, why], k) => wants.push({ id, site: i, why, value: -(k + i / 100) - 1 / (1 + site.importance) }));
+    });
+  }
+  const hedged = new Set(wants.slice(firstHedge));
   wants.sort((a, b) => b.value - a.value);
   const out: Placement[] = [];
   let left = budget;
+  let hedgeLeft = hedge;
   let crew = Math.floor(s.personnel / TACTICAL_CONFIG.deployPersonnel);
   for (const w of wants) {
     const site = sites[w.site];
@@ -62,6 +74,7 @@ export function proposeDefense(s: SimState, region: RegionId, budget: number): P
     if (w.skip || !site || !spec) continue;
     const cost = equipmentCost(spec);
     if (cost > left || crew <= 0 || has(w.id, site.x, site.y, 12)) continue;
+    if (hedged.has(w) && (cost > hedgeLeft || out.some((o) => o.equipmentId === w.id && Math.hypot(o.x - site.x, o.y - site.y) <= 12))) continue;
     // Beside the site, clear of systems already there and, for guns, clear of the city's buildings.
     let p: [number, number] | null = null;
     for (let ring = 0; ring < 5 && !p; ring++) {
@@ -76,6 +89,7 @@ export function proposeDefense(s: SimState, region: RegionId, budget: number): P
     if (!p) continue;
     out.push({ equipmentId: w.id, x: p[0], y: p[1], cost, why: `${w.why} (${site.name})` });
     left -= cost;
+    if (hedged.has(w)) hedgeLeft -= cost;
     crew -= 1;
   }
   return out;
@@ -84,8 +98,26 @@ export function proposeDefense(s: SimState, region: RegionId, budget: number): P
 /** Credits the computer keeps back for resupply when it defends a raid. */
 const RAID_RESERVE = 150;
 
-/** The defense the computer builds against a player-written raid: from the forecast alone, as a player would. */
-export const computerDefense = (s: SimState, region: RegionId): Placement[] => proposeDefense(s, region, s.credits - RAID_RESERVE);
+/** The layers the computer adds where the forecast shows nothing, in the order it buys them. */
+const HEDGE: [string, string][] = [
+  ['iris-t-slm', 'medium-range cover in case of a wave the forecast does not show'],
+  ['iron-dome', 'in case rockets come'],
+  ['skynex', 'guns in case drones come'],
+];
+
+/**
+ * The share of its credits the computer spends on cover the forecast does not call for. Defenses are cheap next to
+ * what an attacker pays, so a little goes a long way: at 5% it stops about 80% of a full-strength raid's damage
+ * instead of 70%, and a raid built on what the forecast hides still gets through. At 15% almost nothing does.
+ */
+export const RAID_HEDGE = 0.05;
+
+/**
+ * The defense the computer builds against a player-written raid: from the forecast, as a player would, then a
+ * share of its credits on basic cover for what the forecast may not show.
+ */
+export const computerDefense = (s: SimState, region: RegionId): Placement[] =>
+  proposeDefense(s, region, s.credits - RAID_RESERVE, s.settings.raid ? Math.round(s.credits * RAID_HEDGE) : 0);
 
 /**
  * A rehearsal for a raid's author: the raid is flown many times against the computer's defense on the raid's own
