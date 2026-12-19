@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  EQUIPMENT_MAP, REPLAN, isEffector, advance, alertActive, autoReserveWave, computerDefends, computerDefense, computerOrders, createInitialState, defaultSettings, execute,
+  EQUIPMENT_MAP, RAID_HEDGE, REPLAN, isEffector, proposeDefense, advance, alertActive, autoReserveWave, computerDefends, computerDefense, computerOrders, createInitialState, defaultSettings, execute,
   exportJSON, importJSON, raidSettings, replanMove, reserveProblem, type Raid, type SimState,
 } from '../src/engine';
 
@@ -126,3 +126,48 @@ describe('the computer defender re-plans during a raid', () => {
     expect(d.tactical!.stats).toEqual(a.tactical!.stats);
   });
 });
+
+describe('the computer defender hedges its opening', () => {
+  const quiet = (over: Partial<Raid> = {}): Raid => ({ region: 'EUR', seed: 4242, attacker: true, waves: [{ atHour: 8, axis: 'north', tracks: { cruise: 8 } }], ...over });
+  const fresh = (r: Raid) => createInitialState(raidSettings(r, defaultSettings('training')));
+
+  it('buys what the forecast calls for first, then cover the forecast does not ask for, within its share', () => {
+    const s = fresh(quiet());
+    const plain = proposeDefense(s, 'EUR', s.credits - 150);
+    const hedged = computerDefense(s, 'EUR');
+    // Everything the forecast alone would buy is still bought, in the same places.
+    expect(hedged.filter((p) => plain.some((q) => q.equipmentId === p.equipmentId && q.x === p.x && q.y === p.y)).length).toBe(plain.length);
+    const extra = hedged.filter((p) => !plain.some((q) => q.equipmentId === p.equipmentId && q.x === p.x && q.y === p.y));
+    expect(extra.length).toBeGreaterThan(0);
+    expect(extra.reduce((a, p) => a + p.cost, 0)).toBeLessThanOrEqual(Math.round(s.credits * RAID_HEDGE));
+    // A raid of cruise missiles alone: the forecast asks for no rocket defense, the hedge buys some.
+    expect(plain.some((p) => p.equipmentId === 'iron-dome')).toBe(false);
+    expect(extra.some((p) => p.equipmentId === 'iron-dome' || p.equipmentId === 'skynex')).toBe(true);
+    expect(hedged.reduce((a, p) => a + p.cost, 0)).toBeLessThan(s.credits - 150 + 1);
+  });
+
+  it('makes a wave of something the forecast hid cost the attacker more', () => {
+    const raid = quiet({ waves: [{ atHour: 8, axis: 'north', tracks: { cruise: 4 } }, { atHour: 14, axis: 'south', tracks: { rocket: 30, slowDrone: 20 }, hidden: true }] });
+    const run = (hedge: boolean) => {
+      let through = 0;
+      for (const seed of [11, 222, 3333, 44, 555]) {
+        const s = fresh({ ...raid, seed });
+        const plan = hedge ? computerDefense(s, 'EUR') : proposeDefense(s, 'EUR', s.credits - 150);
+        for (const p of plan) execute(s, { type: 'deploy', equipmentId: p.equipmentId, region: 'EUR', x: p.x, y: p.y });
+        execute(s, { type: 'beginPhase' });
+        for (let i = 0; i < 400 && s.status === 'running'; i++) advance(s, 1);
+        through += s.tactical!.waves[1].tracks.filter((x) => !x.decoy && x.outcome === 'leaked').length;
+      }
+      return through;
+    };
+    expect(run(true)).toBeLessThan(run(false));
+  });
+
+  it('leaves the defense proposed to a player in a campaign as it was', () => {
+    const s = createInitialState(defaultSettings('campaign', { seed: 7 }));
+    const region = s.tactical!.forecast[0];
+    expect(proposeDefense(s, region, 600)).toEqual(proposeDefense(s, region, 600, 0));
+    expect(computerDefense(s, region)).toEqual(proposeDefense(s, region, s.credits - 150));
+  });
+});
+

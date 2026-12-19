@@ -162,9 +162,18 @@ function Timeline({ s, raid, sel, onPick }: { s: SimState; raid: Raid; sel: numb
     if (last && last[1] === h) last[1] = h + 1; else nights.push([h, h + 1]);
   }
   const storms = stormWindows(s, raid.region, 0, HOURS);
+  // Waves close together in time get a row each, so their markers never sit on top of one another. A marker is
+  // about three hours wide on a phone.
+  const rows: number[] = [];
+  raid.waves.forEach((w, i) => {
+    let row = 0;
+    while (raid.waves.some((o, j) => j < i && rows[j] === row && Math.abs(o.atHour - w.atHour) < 3)) row++;
+    rows.push(row);
+  });
+  const height = Math.max(36, (Math.max(0, ...rows) + 1) * 22 + 14);
   return (
     <div>
-      <div className="relative h-9 overflow-hidden rounded border border-ops-line bg-[#122033]" role="img"
+      <div className="relative overflow-hidden rounded border border-ops-line bg-[#122033]" style={{ height }} role="img"
         aria-label={`Timeline of the battle. Night: ${nights.map(([a, b]) => `hours ${a} to ${b}`).join(', ') || 'none'}. Storms: ${storms.map(([a, b]) => `hours ${a} to ${b}`).join(', ') || 'none'}.`}>
         {nights.map(([a, b]) => <div key={`n${a}`} className="absolute inset-y-0 bg-black/60" style={{ left: `${x(a)}%`, width: `${x(b - a)}%` }} />)}
         {storms.map(([a, b]) => <div key={`s${a}`} className="absolute inset-x-0 bottom-0 h-2 bg-ops-cyan/70" style={{ left: `${x(a)}%`, width: `${x(Math.min(b, HOURS) - a)}%` }} />)}
@@ -172,7 +181,7 @@ function Timeline({ s, raid, sel, onPick }: { s: SimState; raid: Raid; sel: numb
         <div className="absolute inset-y-0 border-l border-dashed border-ops-dim" style={{ left: `${x(R.hours[1])}%` }} />
         {raid.waves.map((w, i) => (
           <button key={i} onClick={() => onPick(i)} aria-label={`Wave ${i + 1}, arrives at hour ${w.atHour}`}
-            className={`absolute top-0.5 -ml-2.5 h-5 w-5 rounded-full text-[11px] font-bold text-black ${i === sel ? 'ring-2 ring-white' : ''}`} style={{ left: `${x(w.atHour)}%`, background: WAVE_COLORS[i] }}>{i + 1}</button>
+            className={`absolute -ml-2.5 h-5 w-5 rounded-full text-[11px] font-bold text-black ${i === sel ? 'ring-2 ring-white' : ''}`} style={{ left: `${x(w.atHour)}%`, top: 2 + rows[i] * 22, background: WAVE_COLORS[i] }}>{i + 1}</button>
         ))}
       </div>
       <div className="mt-0.5 flex flex-wrap gap-x-3 text-[10px] text-ops-dim">
@@ -284,7 +293,7 @@ function Rehearsal({ result, stale }: { result: { preview: DefensePreview; syste
   const p = result.preview;
   return (
     <div className={`rounded border border-ops-line p-2 text-[11px] leading-snug ${stale ? 'opacity-50' : ''}`} role="status">
-      <b className="text-white">Rehearsal{stale ? ' (before your last change)' : ''}:</b> the computer builds {result.systems} systems from the forecast and prevents about{' '}
+      <b className="text-white">Rehearsal{stale ? ' (before your last change)' : ''}:</b> the computer builds {result.systems} systems (what the forecast calls for, then thin cover for what it may hide) and prevents about{' '}
       <b className="text-white">{pct(p.prevented)}</b> of the damage this raid could do (usually {pct(p.range[0])} to {pct(p.range[1])}). {p.prevented >= 0.6 ? 'It holds. Look for what it stops least.' : p.prevented >= 0.35 ? 'A good share gets through.' : 'This raid breaks it.'}
       <div className="mt-1 flex flex-wrap gap-x-3">
         {Object.entries(p.byClass).map(([c, v]) => <span key={c}>{THREAT_LABELS[c as ThreatClass]}: <b className={v >= 0.6 ? 'text-ops-amber' : 'text-ops-green'}>{pct(v)} stopped</b></span>)}
