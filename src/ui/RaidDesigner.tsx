@@ -5,7 +5,7 @@ import { useEffect, useMemo, useState } from 'react';
 import {
   JAMMING, RADAR_BANDS, RAID_AXES, RAID_BANDS, RAID_SIZES, REGION_DEFS, REGION_IDS, TACTICAL_CONFIG, THREAT_CLASSES, THREAT_LABELS, cleanRaid, computerDefense,
   createInitialState, decodeRaid, defaultSettings, encodeRaid, isNight, localHour, raidCost, raidPoints, raidProblems, raidReport, raidSettings, raidThreats,
-  autoReserveWave, maxReserve, rehearseRaid, reserveLead, reserveProblem, reserveStatus, stormWindows, waveCost, type DefensePreview, type Raid, type RaidWave, type RegionId,
+  autoReserveWave, computerOrders, maxReserve, rehearseRaid, reserveLead, reserveProblem, reserveStatus, stormWindows, waveCost, type DefensePreview, type Raid, type RaidWave, type RegionId,
   type ReserveWave, type SimState, type ThreatAxis, type ThreatClass,
 } from '../engine';
 import { dispatch, store } from '../store/simStore';
@@ -523,6 +523,17 @@ export function RaidDebrief({ s, score }: { s: SimState; score: number }) {
           ))}
         </tbody>
       </table>
+      {raid.attacker && (() => {
+        const orders = computerOrders(s);
+        return (
+          <div className="rounded border border-ops-line p-2" data-computer-orders>
+            <div className="label">What the computer did during the battle</div>
+            {orders.length === 0
+              ? <p className="text-[11px] leading-snug text-ops-dim">Nothing beyond its opening defense: no launch warning reached it in time and no system sat idle.</p>
+              : <ul className="mt-1 space-y-0.5 text-[11px] leading-snug text-ops-text">{orders.map((o, i) => <li key={i} className="flex gap-2"><span className="w-10 shrink-0 tabular-nums text-ops-dim">T+{o.t}h</span><span className="min-w-0 flex-1">{o.text.charAt(0).toUpperCase() + o.text.slice(1)}</span></li>)}</ul>}
+          </div>
+        );
+      })()}
       {final && defender && (
         <div className="space-y-1.5 rounded border border-ops-cyan/40 p-2">
           <MatchScore match={match} />
