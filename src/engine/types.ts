@@ -558,6 +558,8 @@ export interface TacticalState {
   nextId: number;
   /** Player-written raids: the reserve wave has been sent. */
   reserveSpent?: boolean;
+  /** A raid the computer defends: the landed waves it has already re-planned after (see replan.ts). */
+  computer?: { looked: string[]; moves: number };
   sites: Site[];
   terrain?: Record<RegionId, TheaterTerrain>; // absent in saves made before terrain existed
   deployments: Deployment[];
