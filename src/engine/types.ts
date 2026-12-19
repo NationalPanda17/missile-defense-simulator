@@ -340,7 +340,32 @@ export interface ScenarioSettings {
   /** Campaign: the enemy commander faced (absent: the Planner, the campaign as designed). See ENEMY_STYLES. */
   enemy?: EnemyStyle;
   challenge?: { score: number; grade: string }; // played from a challenge link: the challenger's score (-1 if none)
+  /** The seed the map (terrain and sites) is made from, when it differs from the game's seed: a war keeps one map. */
+  mapSeed?: number;
+  /** Campaign: one operation of a war (see tree.ts). */
+  tree?: TreeProgress;
 }
+
+/** One finished operation of a war. */
+export interface TreeStep { node: string; score: number; grade: string; held: boolean }
+
+/** What one operation leaves for the next. */
+export interface TreeCarry {
+  /** Integrity of every site that is not whole (0: destroyed). */
+  sites: Record<string, number>;
+  veterans: { equipmentId: string; region: RegionId; x: number; y: number; kills: number; callsign?: string; loadout?: string }[];
+  stability: Partial<Record<RegionId, number>>;
+  infrastructure: Partial<Record<RegionId, number>>;
+  condition: Partial<Record<Domain, number>>;
+  credits: number;
+  resilience: number;
+  modernization: number;
+  research?: string[];
+  industry?: number;
+}
+
+/** Where a war stands: the tree, the operation being fought, the ones already fought and what they left. */
+export interface TreeProgress { id: string; node: string; path: TreeStep[]; carry?: TreeCarry }
 
 /** One wave of a player-written raid. Hours are from the start of the battle. Everything optional is an attack
  *  option the author paid points for (see TACTICAL_CONFIG.raid and raid.ts). */

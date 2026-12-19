@@ -1,7 +1,7 @@
 // Contextual windows: event investigation, asset inspection, briefings, start screen, help, tutorial, toasts.
 import { Suspense, lazy, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import {
-  COMMAND_LEVELS, networkPracticeSettings, MISSIONS, REGIMES, jammed, lonText, THREAT_VARIANTS, variantFrom, escalationOf, reinforceOptions, ENEMY_STYLES, ENEMY_STYLE_IDS, MEDALS, THEME_UNLOCKS, type EnemyStyle, adaptiveEnemy, COMMAND_LEVEL_IDS, LESSONS, lessonOf, QUICK_BATTLE_ID, ENDLESS_ID, STORIES, quickBattle, advise, previewDefense, siteDamageShare, siteLoss, type SiteType, REGION_IDS, SIM_CONFIG, withLevel, type CommandLevel, TACTICAL_CONFIG, TEMPLATE_MAP, confidenceLabel, crewsFree, defaultSettings, deleteSave, importJSON, slotLabel, isActive, listSaves, loadGame,
+  COMMAND_LEVELS, networkPracticeSettings, MISSIONS, REGIMES, jammed, lonText, THREAT_VARIANTS, variantFrom, escalationOf, reinforceOptions, ENEMY_STYLES, ENEMY_STYLE_IDS, MEDALS, THEME_UNLOCKS, type EnemyStyle, adaptiveEnemy, COMMAND_LEVEL_IDS, LESSONS, lessonOf, QUICK_BATTLE_ID, ENDLESS_ID, STORIES, CAMPAIGN_TREES, treeStart, quickBattle, advise, previewDefense, siteDamageShare, siteLoss, type SiteType, REGION_IDS, SIM_CONFIG, withLevel, type CommandLevel, TACTICAL_CONFIG, TEMPLATE_MAP, confidenceLabel, crewsFree, defaultSettings, deleteSave, importJSON, slotLabel, isActive, listSaves, loadGame,
   maintenanceCost, responseSuccessChance, SEVERITY_LABEL, canAfford, type EffectSpec, type Objective, type RegionId, type SimState, type Slot,
 } from '../engine';
 import { dispatch, store, useStoreVersion } from '../store/simStore';
@@ -768,6 +768,12 @@ export function StartScreen({ onSandbox }: { onSandbox: () => void }) {
               </details>
             )}
             <button className="btn btn-primary mt-3 py-2.5 text-[13px]" onClick={() => start('campaign')}>{tr(campaign.cta)}</button>
+            {tacticalOn && Object.values(CAMPAIGN_TREES).map((war) => (
+              <button key={war.id} className="btn mt-1.5 whitespace-normal py-2 leading-snug" data-war-start={war.id} title={war.blurb}
+                onClick={() => { const st = treeStart(war.id, level); if (st) { markWelcomed(); store.newGame(st); } }}>
+                {war.name}: {war.acts} linked campaigns ▶
+              </button>
+            ))}
           </div>
         </div>
         {raidOpen && <RaidDesigner onClose={() => setRaidOpen(false)} />}
@@ -901,7 +907,14 @@ export function TutorialPanel() {
 export function Toasts() {
   useStoreVersion();
   // A window with a footer shows messages in its footer (see Modal), so they never float over its content.
-  if (typeof document !== 'undefined' && document.querySelector('.modal-overlay [data-toast-slot]')) return null;
+  // A message raised in the same render that opens the window (starting a game opens its briefing) arrives before
+  // the footer exists, so look again before the page is drawn.
+  const [inWindow, setInWindow] = useState(false);
+  useLayoutEffect(() => {
+    const has = !!document.querySelector('.modal-overlay [data-toast-slot]');
+    if (has !== inWindow) setInWindow(has);
+  });
+  if (inWindow || (typeof document !== 'undefined' && document.querySelector('.modal-overlay [data-toast-slot]'))) return null;
   return (
     <div className="pointer-events-none fixed right-3 top-[calc(var(--header-h,4rem)+0.5rem)] z-[60] flex w-72 max-w-[calc(100vw-1.5rem)] flex-col gap-1.5 sm:bottom-[calc(var(--tabbar-h)+0.5rem)] sm:top-auto lg:bottom-auto lg:top-[calc(var(--header-h,4rem)+0.5rem)]" aria-live="polite">
       {store.toasts.map((t, i) => (

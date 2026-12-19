@@ -131,6 +131,13 @@ Fonts load from Google Fonts and fall back to system fonts when offline.
    and import as versioned JSON files.
 7. At the end, the **After-Action Review** scores your command and explains what helped and
    what hurt.
+8. **A war of linked campaigns.** On the Campaign card, *The Meridian War* is three campaigns
+   fought one after another on the same map. Finish one with a score of 65 or more and you
+   have held the line; below that you have lost ground, and the war takes a harder road. What
+   is lost stays lost: damaged sites start the next campaign only half repaired, and destroyed
+   ones are not rebuilt for you. Units that earned a service record come along at no cost,
+   with your research and a share of your credits. The debrief shows the road so far and
+   begins the next campaign.
 
 ### Controls
 
@@ -253,5 +260,5 @@ states, command history, resource expenditure, scoring, save/load, reset and AAR
 
 Persistent campaigns run on a Node/PostgreSQL service with user accounts.
 
-Not yet built (roadmap): email verification and self-service password reset, multi-scenario
-campaign trees, and MapLibre vector basemaps. The SVG map is used because it needs no tile server.
+Not yet built (roadmap): email verification and self-service password reset, and MapLibre
+vector basemaps. The SVG map is used because it needs no tile server.

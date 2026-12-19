@@ -1,4 +1,5 @@
 // Fictional starting world: regions and asset inventory. All names and figures are invented and abstract.
+import { applyCarry, carryText, treeNodeOf, treeOf } from './tree';
 import { STORIES, CAMPAIGN_PHASES, COMMAND_LEVELS, REGION_DEFS, SIM_CONFIG, levelOf } from './config';
 import { LESSON_MAP, lessonPhase } from './training';
 import { recomputeMetrics } from './metrics';
@@ -157,6 +158,15 @@ export function buildPhases(settings: ScenarioSettings): PhaseConfig[] {
         special: level === 'officer' ? p.special : [levelNote(lv, p.falseRate, falseRate), ...p.special],
         // A written campaign renames the chapters and tells its own story.
         ...(settings.story && STORIES[settings.story]?.chapters[p.id - 1] ? { name: STORIES[settings.story].chapters[p.id - 1].name, situation: STORIES[settings.story].chapters[p.id - 1].situation } : {}),
+      };
+    }).map((p, i) => {
+      // An operation of a war opens with where the war stands and what the last operation left.
+      const node = i === 0 ? treeNodeOf(settings) : undefined;
+      const tree = treeOf(settings);
+      if (!node || !tree) return p;
+      return {
+        ...p, situation: [node.text, carryText(settings), p.situation].filter(Boolean).join(' '),
+        special: [`${tree.name}: operation ${node.act} of ${tree.acts}`, ...p.special],
       };
     });
   }
@@ -354,6 +364,10 @@ export function createInitialState(settings: ScenarioSettings): SimState {
   if (state.tactical.enabled && settings.tactical) {
     state.settings.tactical = normalizeTactical(settings.tactical);
     state.credits = Math.max(0, state.credits + state.settings.tactical.budget);
+  }
+  if (settings.tree?.carry) {
+    applyCarry(state); // a later operation of a war starts from what the last one left
+    recomputeMetrics(state);
   }
   scheduleWaves(state); // the first briefing forecasts phase 1's waves
   return state;
