@@ -1,8 +1,15 @@
 name: Deploy to GitHub Pages
 
-# Publishes the browser-only build of the game to
-# https://nationalpanda17.github.io/missile-defense-simulator/
-# There is no persistence API on Pages, so the game runs in LOCAL ONLY mode and saves stay in the browser.
+# Publishes the minified game to https://nationalpanda17.github.io/missile-defense-simulator/
+#
+# Two modes, picked automatically:
+#   - While this repo is NationalPanda17/missile-defense-simulator (public), it deploys to GitHub Pages directly, as before.
+#   - Once this repo is renamed to missile-defense-simulator-source and made private, it pushes only the built, minified
+#     files to the PUBLIC repo NationalPanda17/missile-defense-simulator, which serves them with GitHub Pages.
+# Setup for the second mode, once:
+#   1. Rename this repo to missile-defense-simulator-source and make it private.
+#   2. Create an empty public repo named missile-defense-simulator and turn on Pages there (Deploy from a branch: main, / (root)).
+#   3. Add a fine-grained token with "Contents: Read and write" on missile-defense-simulator as this repo's secret PUBLISH_TOKEN.
 
 on:
   push:
@@ -17,6 +24,9 @@ permissions:
 concurrency:
   group: pages
   cancel-in-progress: false
+
+env:
+  TARGET_REPO: NationalPanda17/missile-defense-simulator
 
 jobs:
   build:
@@ -35,17 +45,42 @@ jobs:
 
       - name: Build the client for the Pages subpath
         # ONLINE_URL (a repository variable) points players at the hosted version with accounts, once there is one.
+        # There is no persistence API on Pages, so the game runs in LOCAL ONLY mode and saves stay in the browser.
         env:
           VITE_ONLINE_URL: ${{ vars.ONLINE_URL }}
           VITE_BROWSER_ONLY: '1' # no save server behind GitHub Pages: don't probe for one
         run: npx vite build --base=/missile-defense-simulator/
 
-      - uses: actions/upload-pages-artifact@v3
+      - name: Make sure no source maps are published
+        run: find dist -name "*.map" -delete && touch dist/.nojekyll
+
+      - name: Upload for GitHub Pages (public repo mode)
+        if: github.repository == env.TARGET_REPO
+        uses: actions/upload-pages-artifact@v3
         with:
           path: dist
 
+      - name: Publish dist/ to the public repo (private source mode)
+        if: github.repository != env.TARGET_REPO
+        env:
+          TOKEN: ${{ secrets.PUBLISH_TOKEN }}
+        run: |
+          if [ -z "$TOKEN" ]; then
+            echo "::error::PUBLISH_TOKEN isn't set, so the game wasn't published. See the setup steps at the top of this file."
+            exit 1
+          fi
+          cd dist
+          git init -q -b main
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Publish $(date -u +%Y-%m-%d) build"
+          git push --force -q "https://x-access-token:${TOKEN}@github.com/${TARGET_REPO}.git" main
+          echo "Published to https://github.com/${TARGET_REPO}"
+
   deploy:
     needs: build
+    if: github.repository == 'NationalPanda17/missile-defense-simulator'
     runs-on: ubuntu-latest
     environment:
       name: github-pages
