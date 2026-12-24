@@ -1,6 +1,6 @@
-# Contributing to Missile Defense Simulator
+# Developing Missile Defense Simulator
 
-Thanks for your interest in improving the simulator. This guide covers setting up the
+This guide covers setting up the
 project, the rules of the codebase, and how changes reach `main`.
 
 ## Ground rules for content
@@ -23,7 +23,7 @@ defense systems.
 - **Events** outside the tactical layer describe operational *management* problems
   (outages, weather, logistics, uncertain reports).
 
-Pull requests that cross these lines will be closed, however good the code is.
+Changes that cross these lines are not merged.
 
 ## Getting set up
 
@@ -120,9 +120,3 @@ blank line and details is appreciated.
   public issue**. Use GitHub's **Report a vulnerability** button on the repository's
   Security tab if it's available. Otherwise, open an issue asking for a private contact,
   without any details.
-
-## License
-
-No license has been chosen for this project yet. Until one is added, please ask in an issue
-before reusing the code elsewhere. By submitting a contribution you agree that it may be
-distributed under whatever license the maintainer adopts for the project.
